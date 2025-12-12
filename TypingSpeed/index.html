@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Speed Test</title>
+    <style>
+        body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: #f0f2f5;
+    margin: 0;
+}
+
+.container {
+    background: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    width: 550px;
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 20px;
+}
+
+.time-select {
+    margin-bottom: 20px;
+}
+
+.time-btn {
+    padding: 5px 10px;
+    margin: 0 5px;
+    border: none;
+    border-radius: 5px;
+    background-color: #2196F3;
+    color: #fff;
+    cursor: pointer;
+}
+
+.time-btn:hover {
+    background-color: #1976D2;
+}
+
+#quote {
+    font-size: 18px;
+    margin-bottom: 15px;
+    min-height: 60px;
+    line-height: 1.5;
+}
+
+#input {
+    width: 100%;
+    height: 100px;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    resize: none;
+    outline: none;
+}
+
+textarea:disabled {
+    background-color: #eee;
+}
+
+.stats {
+    margin: 20px 0;
+    display: flex;
+    justify-content: space-around;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 10px;
+    background-color: #4CAF50;
+    color: #fff;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+.correct {
+    color: green;
+}
+
+.incorrect {
+    color: red;
+}
+
+.current {
+    text-decoration: underline;
+}
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Typing Speed Test</h1>
+
+        <!-- Time selection -->
+        <div class="time-select">
+            <label>Time: </label>
+            <button class="time-btn" data-time="30">30s</button>
+            <button class="time-btn" data-time="60">60s</button>
+            <button class="time-btn" data-time="120">120s</button>
+        </div>
+
+        <p id="quote">Loading quote...</p>
+
+        <!-- Display input with highlights -->
+        <div id="input-container">
+            <textarea id="input" placeholder="Start typing here..." autofocus></textarea>
+        </div>
+
+        <div class="stats">
+            <span>Time: <span id="time">60</span>s</span>
+            <span>WPM: <span id="wpm">0</span></span>
+            <span>Accuracy: <span id="accuracy">100</span>%</span>
+        </div>
+
+        <button id="restart">Restart</button>
+    </div>
+
+    <script>
+        const quoteEl = document.getElementById('quote');
+const inputEl = document.getElementById('input');
+const timeEl = document.getElementById('time');
+const wpmEl = document.getElementById('wpm');
+const accuracyEl = document.getElementById('accuracy');
+const restartBtn = document.getElementById('restart');
+const timeBtns = document.querySelectorAll('.time-btn');
+
+let timer;
+let time = 60; // default
+let totalTime = 60;
+let isTyping = false;
+let currentQuote = "";
+let charTyped = 0;
+let correctChar = 0;
+
+// Example quotes
+const quotes = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Practice makes perfect.",
+    "Typing fast is a skill developed over time.",
+    "JavaScript is fun to learn.",
+    "Consistency is the key to mastery."
+];
+
+// Load a random quote
+function loadQuote() {
+    currentQuote = quotes[Math.floor(Math.random() * quotes.length)];
+    quoteEl.innerHTML = '';
+    currentQuote.split('').forEach(char => {
+        const span = document.createElement('span');
+        span.innerText = char;
+        quoteEl.appendChild(span);
+    });
+    inputEl.value = "";
+    charTyped = 0;
+    correctChar = 0;
+    time = totalTime;
+    timeEl.innerText = time;
+    wpmEl.innerText = 0;
+    accuracyEl.innerText = 100;
+    clearInterval(timer);
+    isTyping = false;
+    inputEl.disabled = false;
+}
+
+// Start the timer
+function startTimer() {
+    if (!isTyping) {
+        isTyping = true;
+        timer = setInterval(() => {
+            time--;
+            timeEl.innerText = time;
+            if (time <= 0) {
+                clearInterval(timer);
+                inputEl.disabled = true;
+                calculateWPM();
+            }
+        }, 1000);
+    }
+}
+
+// Highlight correct/incorrect letters
+function highlightText() {
+    const inputText = inputEl.value;
+    const quoteSpans = quoteEl.querySelectorAll('span');
+
+    correctChar = 0;
+    charTyped = inputText.length;
+
+    quoteSpans.forEach((span, index) => {
+        const char = inputText[index];
+        if (!char) {
+            span.classList.remove('correct', 'incorrect', 'current');
+        } else if (char === span.innerText) {
+            span.classList.add('correct');
+            span.classList.remove('incorrect');
+            correctChar++;
+        } else {
+            span.classList.add('incorrect');
+            span.classList.remove('correct');
+        }
+    });
+
+    // Highlight current typing position
+    if (inputText.length < quoteSpans.length) {
+        quoteSpans[inputText.length].classList.add('current');
+    }
+
+    let accuracy = Math.round((correctChar / charTyped) * 100) || 0;
+    accuracyEl.innerText = accuracy;
+}
+
+// Calculate WPM
+function calculateWPM() {
+    let wordsTyped = inputEl.value.trim().split(/\s+/).length;
+    let wpm = Math.round((wordsTyped / (totalTime - time)) * 60) || 0;
+    let accuracy = Math.round((correctChar / charTyped) * 100) || 0;
+    wpmEl.innerText = wpm;
+    accuracyEl.innerText = accuracy;
+}
+
+// Event listeners
+inputEl.addEventListener('input', () => {
+    startTimer();
+    highlightText();
+
+    if (inputEl.value === currentQuote) {
+        clearInterval(timer);
+        inputEl.disabled = true;
+        calculateWPM();
+    }
+});
+
+restartBtn.addEventListener('click', loadQuote);
+
+// Time selection buttons
+timeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        totalTime = parseInt(btn.dataset.time);
+        loadQuote();
+    });
+});
+
+// Initial load
+loadQuote();
+
+    </script>
+</body>
+</html>
